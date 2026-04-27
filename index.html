@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Mafia Ultimate</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6c5ce7">
+
+<style>
+body{
+background:#050505;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+input,button{
+padding:10px;
+margin:5px;
+border-radius:8px;
+border:none;
+}
+
+.card{
+background:#1c1c1c;
+padding:10px;
+margin:5px;
+border-radius:10px;
+}
+
+.night{color:#a29bfe;}
+.day{color:#ffeaa7;}
+</style>
+</head>
+
+<body>
+
+<h1>🎭 Mafia Ultimate</h1>
+
+<button onclick="offline()">Offline</button>
+<button onclick="online()">Online</button>
+
+<div id="ui"></div>
+<div id="game"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-peer/simplepeer.min.js"></script>
+
+<script>
+
+const socket = io();
+let roomId="";
+
+function offline(){
+  document.getElementById("ui").innerHTML=`
+  <h3>Offline (10 players)</h3>
+  <input id="name">
+  <button onclick="startOffline()">Start</button>
+  `;
+}
+
+function online(){
+  document.getElementById("ui").innerHTML=`
+  <h3>Online (4-28 players)</h3>
+  <input id="room">
+  <input id="name">
+  <button onclick="joinOnline()">Join</button>
+  `;
+}
+
+function startOffline(){
+  roomId="offline";
+  socket.emit("createRoom",roomId,"offline",false);
+  join();
+}
+
+function joinOnline(){
+  roomId=document.getElementById("room").value;
+  join();
+}
+
+function join(){
+  let name=document.getElementById("name").value;
+  socket.emit("joinRoom",roomId,name);
+}
+
+/* 🎮 UI */
+socket.on("players",players=>{
+  document.getElementById("game").innerHTML=
+  players.map(p=>`<div class="card">${p.name}</div>`).join("");
+});
+
+socket.on("role",role=>{
+  alert("🎭 Your role: "+role);
+});
+
+socket.on("phase",phase=>{
+  document.getElementById("game").innerHTML+=
+  `<h2 class="${phase}">${phase.toUpperCase()}</h2>`;
+});
+
+/* 🎤 Voice (base hook) */
+socket.on("voice-user",id=>{
+  console.log("Voice user:",id);
+});
+
+socket.on("voice-signal",data=>{
+  console.log(data);
+});
+
+/* PWA */
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js");
+}
+
+</script>
+
+</body>
+</html>
